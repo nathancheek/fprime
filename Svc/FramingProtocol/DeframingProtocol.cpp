@@ -16,10 +16,26 @@
 
 namespace Svc {
 
-DeframingProtocol::DeframingProtocol() : m_interface(nullptr) {}
+DeframingProtocol::DeframingProtocol(bool debug) : m_interface(nullptr), m_debug(debug, "Deframer") {}
 
 void DeframingProtocol::setup(DeframingProtocolInterface& interface) {
     FW_ASSERT(m_interface == nullptr);
     m_interface = &interface;
+}
+
+void DeframingProtocol::setDebug(bool debug) {
+    m_debug.setEnabled(debug);
+}
+
+bool DeframingProtocol::isDebug() const {
+    return m_debug.isEnabled();
+}
+
+void DeframingProtocol::setDebugName(const char* name) {
+    m_debug.setName(name);
+}
+
+const FramingDebug& DeframingProtocol::debug() const {
+    return m_debug;
 }
 }

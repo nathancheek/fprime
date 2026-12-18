@@ -12,12 +12,13 @@
 #include "FprimeProtocol.hpp"
 #include "FpConfig.hpp"
 #include "Utils/Hash/Hash.hpp"
+#include "Fw/Types/String.hpp"
 
 namespace Svc {
 
-FprimeFraming::FprimeFraming(): FramingProtocol() {}
+FprimeFraming::FprimeFraming(bool debug): FramingProtocol(debug) {}
 
-FprimeDeframing::FprimeDeframing(): DeframingProtocol() {}
+FprimeDeframing::FprimeDeframing(bool debug): DeframingProtocol(debug) {}
 
 void FprimeFraming::frame(const U8* const data, const U32 size, Fw::ComPacket::ComPacketType packet_type) {
     FW_ASSERT(data != nullptr);
@@ -56,6 +57,21 @@ void FprimeFraming::frame(const U8* const data, const U32 size, Fw::ComPacket::C
 
     buffer.setSize(total);
 
+    if (m_debug.isEnabled()) {
+        const U8* const digest = hash.getBuffAddr();
+        // FW_PACKET_UNKNOWN means the packet already holds its type, so no type field is added
+        Fw::String typeField("no type field added");
+        if (packet_type != Fw::ComPacket::FW_PACKET_UNKNOWN) {
+            Fw::String typeName;
+            FramingDebug::packetTypeName(typeName, static_cast<I32>(packet_type));
+            typeField.format("added type field %s", typeName.toChar());
+        }
+        m_debug.log("framed %lu byte payload into %lu byte frame, %s, hash %02x%02x%02x%02x",
+                    static_cast<unsigned long>(size), static_cast<unsigned long>(total), typeField.toChar(),
+                    static_cast<unsigned int>(digest[0]), static_cast<unsigned int>(digest[1]),
+                    static_cast<unsigned int>(digest[2]), static_cast<unsigned int>(digest[3]));
+    }
+
     m_interface->send(buffer);
 }
 
@@ -78,6 +94,19 @@ bool FprimeDeframing::validate(Types::CircularBuffer& ring, U32 size) {
         const Fw::SerializeStatus status = ring.peek(sent, size + i);
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, status);
         if (calc != sent) {
+            if (m_debug.isEnabled()) {
+                m_debug.log("checksum mismatch at hash byte %lu: calculated 0x%02x, received 0x%02x",
+                            static_cast<unsigned long>(i), static_cast<unsigned int>(calc),
+                            static_cast<unsigned int>(sent));
+                m_debug.hex("calculated hash", reinterpret_cast<const U8*>(hashBuffer.getBuffAddr()),
+                            HASH_DIGEST_LENGTH);
+                Fw::String label;
+                label.format("rejected frame: %lu byte header, %lu byte payload, %lu byte hash as received",
+                             static_cast<unsigned long>(FpFrameHeader::SIZE),
+                             static_cast<unsigned long>(size - FpFrameHeader::SIZE),
+                             static_cast<unsigned long>(HASH_DIGEST_LENGTH));
+                m_debug.hex(label.toChar(), ring, 0, size + HASH_DIGEST_LENGTH);
+            }
             return false;
         }
     }
@@ -106,6 +135,8 @@ DeframingProtocol::DeframingStatus FprimeDeframing::deframe(Types::CircularBuffe
     const U32 maxU32 = std::numeric_limits<U32>::max();
     if (size > maxU32 - (FpFrameHeader::SIZE + HASH_DIGEST_LENGTH)) {
         // Size is too large to process: needed would overflow
+        m_debug.log("invalid size %lu in header: too large to process", static_cast<unsigned long>(size));
+        m_debug.hex("rejected header", ring, 0, FpFrameHeader::SIZE);
         return DeframingProtocol::DEFRAMING_INVALID_SIZE;
     }
     needed = (FpFrameHeader::SIZE + size + HASH_DIGEST_LENGTH);
@@ -113,6 +144,10 @@ DeframingProtocol::DeframingStatus FprimeDeframing::deframe(Types::CircularBuffe
     const U32 frameSize = size + FpFrameHeader::SIZE + HASH_DIGEST_LENGTH;
     if (frameSize > ring.get_capacity()) {
         // Frame size is too large for ring buffer
+        m_debug.log("invalid size %lu in header: %lu byte frame exceeds %lu byte ring buffer",
+                    static_cast<unsigned long>(size), static_cast<unsigned long>(frameSize),
+                    static_cast<unsigned long>(ring.get_capacity()));
+        m_debug.hex("rejected header", ring, 0, FpFrameHeader::SIZE);
         return DeframingProtocol::DEFRAMING_INVALID_SIZE;
     }
     // Check for enough data to deserialize everything;
@@ -131,6 +166,10 @@ DeframingProtocol::DeframingStatus FprimeDeframing::deframe(Types::CircularBuffe
     buffer.setSize(size);
     status = ring.peek(buffer.getData(), size, FpFrameHeader::SIZE);
     FW_ASSERT(status == Fw::FW_SERIALIZE_OK, status);
+    if (m_debug.isEnabled()) {
+        m_debug.log("valid frame, %lu byte payload", static_cast<unsigned long>(size));
+        m_debug.hex("payload", buffer.getData(), size);
+    }
     m_interface->route(buffer);
     return DeframingProtocol::DEFRAMING_STATUS_SUCCESS;
 }

@@ -39,7 +39,9 @@ namespace Svc {
     public:
 
       //! Constructor
-      FprimeFraming();
+      explicit FprimeFraming(
+          bool debug = false //!< Print debug messages through Fw::Logger
+      );
 
       //! Implements the frame method
       void frame(
@@ -55,7 +57,9 @@ namespace Svc {
     public:
 
       //! Constructor
-      FprimeDeframing();
+      explicit FprimeDeframing(
+          bool debug = false //!< Print debug messages through Fw::Logger
+      );
 
       //! Validates data against the stored hash value
       //! 1. Computes the hash value V of bytes [0,size-1] in the circular buffer

@@ -43,11 +43,26 @@ class Framer : public FramerComponentBase, public FramingProtocolInterface {
     //!
     void setup(FramingProtocol& protocol /*!< Protocol used in framing */);
 
+    //! \brief Enable or disable the verbose event FrameSent
+    //!
+    void setVerboseEvents(bool enabled /*!< true to send verbose events */);
+
     //! Destroy object Framer
     //!
     ~Framer();
 
   PRIVATE:
+    // ----------------------------------------------------------------------
+    // Command handler implementations
+    // ----------------------------------------------------------------------
+
+    //! Handler for command SET_VERBOSE_EVENTS
+    //!
+    void SET_VERBOSE_EVENTS_cmdHandler(FwOpcodeType opCode, /*!< The opcode */
+                                       U32 cmdSeq,          /*!< The command sequence number */
+                                       Fw::Enabled enabled  /*!< Whether to send verbose events */
+    );
+
     // ----------------------------------------------------------------------
     // Handler implementations for user-defined typed input ports
     // ----------------------------------------------------------------------
@@ -97,6 +112,10 @@ class Framer : public FramerComponentBase, public FramingProtocolInterface {
     //!
     void handle_framing(const U8* const data, const U32 size, Fw::ComPacket::ComPacketType packet_type);
 
+    //! \brief read the packet descriptor at the start of a com buffer, or -1 if it is too short
+    //!
+    static I32 read_descriptor(const U8* const data, const U32 size);
+
     // ----------------------------------------------------------------------
     // Member variables
     // ----------------------------------------------------------------------
@@ -106,6 +125,20 @@ class Framer : public FramerComponentBase, public FramingProtocolInterface {
 
     //! Flag determining if at least one frame was sent during framing
     bool m_frame_sent;
+
+    //! Whether to send the verbose event FrameSent
+    bool m_verbose_events;
+
+    //! Descriptor of the packet being framed, for the FrameSent event
+    I32 m_packet_descriptor;
+
+    //! Size of the packet being framed, for the FrameSent event
+    U32 m_packet_size;
+
+    // Telemetry counters
+    U32 m_frames_sent;
+    U32 m_bytes_sent;
+    U32 m_send_failures;
 };
 
 }  // end namespace Svc

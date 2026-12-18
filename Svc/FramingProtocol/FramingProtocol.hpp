@@ -14,6 +14,7 @@
 #define SVC_FRAMING_PROTOCOL_HPP
 
 #include "Svc/FramingProtocol/FramingProtocolInterface.hpp"
+#include "Svc/FramingProtocol/FramingDebug.hpp"
 #include "Fw/Com/ComPacket.hpp"
 
 namespace Svc {
@@ -31,8 +32,8 @@ namespace Svc {
 class FramingProtocol {
   public:
     //! \brief constructor
-    //!
-    FramingProtocol();
+    //! \param debug: print debug messages through Fw::Logger
+    explicit FramingProtocol(bool debug = false);
     virtual ~FramingProtocol(){};
 
     //! \brief setup function called to supply the interface used for allocation and sending
@@ -45,8 +46,23 @@ class FramingProtocol {
     //! \param packet_type: type of data supplied for File downlink packets
     virtual void frame(const U8* const data, const U32 size, Fw::ComPacket::ComPacketType packet_type) = 0;
 
+    //! \brief enable or disable debug messages printed through Fw::Logger
+    //! \param debug: true to print debug messages
+    void setDebug(bool debug);
+
+    //! \return true when debug messages are enabled
+    bool isDebug() const;
+
+    //! \brief set the prefix of debug messages. The Framer sets its instance name during setup
+    //! \param name: must outlive the protocol
+    void setDebugName(const char* name);
+
+    //! \return the debug printer, also used by the Framer component
+    const FramingDebug& debug() const;
+
   PROTECTED:
     FramingProtocolInterface* m_interface;
+    FramingDebug m_debug;  //!< Prints debug messages through Fw::Logger when enabled
 };
 }
 #endif  // SVC_FRAMING_PROTOCOL_HPP

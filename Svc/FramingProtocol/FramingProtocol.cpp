@@ -16,10 +16,26 @@
 
 namespace Svc {
 
-FramingProtocol::FramingProtocol() : m_interface(nullptr) {}
+FramingProtocol::FramingProtocol(bool debug) : m_interface(nullptr), m_debug(debug, "Framer") {}
 
 void FramingProtocol::setup(FramingProtocolInterface& interface) {
     FW_ASSERT(m_interface == nullptr);
     m_interface = &interface;
+}
+
+void FramingProtocol::setDebug(bool debug) {
+    m_debug.setEnabled(debug);
+}
+
+bool FramingProtocol::isDebug() const {
+    return m_debug.isEnabled();
+}
+
+void FramingProtocol::setDebugName(const char* name) {
+    m_debug.setName(name);
+}
+
+const FramingDebug& FramingProtocol::debug() const {
+    return m_debug;
 }
 }

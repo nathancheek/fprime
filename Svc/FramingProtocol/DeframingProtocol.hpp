@@ -11,6 +11,7 @@
 // ======================================================================
 
 #include "Svc/FramingProtocol/DeframingProtocolInterface.hpp"
+#include "Svc/FramingProtocol/FramingDebug.hpp"
 #include "Fw/Com/ComPacket.hpp"
 #include "Utils/Types/CircularBuffer.hpp"
 
@@ -46,7 +47,8 @@ class DeframingProtocol {
     };
     //! Constructor
     //!
-    DeframingProtocol();
+    explicit DeframingProtocol(bool debug = false /*!< Print debug messages through Fw::Logger */
+    );
 
     //! Setup the deframing protocol with the deframing interface
     //!
@@ -59,8 +61,27 @@ class DeframingProtocol {
                                     U32& needed  /*!< Return needed number of bytes */
     ) = 0;
 
+    //! Enable or disable debug messages printed through Fw::Logger
+    //!
+    void setDebug(bool debug /*!< true to print debug messages */
+    );
+
+    //! \return true when debug messages are enabled
+    //!
+    bool isDebug() const;
+
+    //! Set the prefix of debug messages. The Deframer sets its instance name during setup
+    //!
+    void setDebugName(const char* name /*!< Must outlive the protocol */
+    );
+
+    //! \return the debug printer, also used by the Deframer component
+    //!
+    const FramingDebug& debug() const;
+
   PROTECTED:
     DeframingProtocolInterface* m_interface;
+    FramingDebug m_debug;  //!< Prints debug messages through Fw::Logger when enabled
 };
 }
 #endif  // SVC_DEFRAMING_PROTOCOL_HPP

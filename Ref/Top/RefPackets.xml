@@ -251,6 +251,11 @@
         <channel name="Ref.version.CustomVersion10"/>
     </packet>
 
+    <packet name="Framing" id="38" level="1">
+        <channel name="Ref.uplink.Stats"/>
+        <channel name="Ref.downlink.Stats"/>
+    </packet>
+
 
 
     <!-- Ignored packets -->

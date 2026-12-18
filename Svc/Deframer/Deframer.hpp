@@ -58,7 +58,23 @@ class Deframer :
         DeframingProtocol& protocol //!< Deframing protocol instance
     );
 
+    //! Enable or disable the verbose events DataReceived, MoreNeeded and FrameRouted
+    void setVerboseEvents(
+        bool enabled //!< true to send verbose events
+    );
+
   PRIVATE:
+
+    // ----------------------------------------------------------------------
+    // Command handler implementations
+    // ----------------------------------------------------------------------
+
+    //! Handler for command SET_VERBOSE_EVENTS
+    void SET_VERBOSE_EVENTS_cmdHandler(
+        FwOpcodeType opCode, //!< The opcode
+        U32 cmdSeq, //!< The command sequence number
+        Fw::Enabled enabled //!< Whether to send verbose events
+    );
 
     // ----------------------------------------------------------------------
     // Handler implementations for user-defined typed input ports
@@ -115,6 +131,30 @@ class Deframer :
     //! Process data in the circular buffer
     void processRing();
 
+    //! Record a byte about to be dropped from the ring buffer for the BytesDropped event
+    void recordDropped(
+        DeframingProtocol::DeframingStatus status //!< Status that caused the drop
+    );
+
+    //! Send a BytesDropped event for the dropped bytes recorded so far
+    void reportDropped();
+
+    //! Send a rejected frame from the start of the ring in RejectedFrameData events
+    void dumpRejectedFrame(
+        U32 size //!< Frame size in bytes
+    );
+
+    //! Send the counters in the Stats channel
+    void writeStats();
+
+    //! Count a packet dropped after deframing, with an event
+    void reportPacketDropped(
+        const char* reason, //!< Why the packet was dropped
+        FwPacketDescriptorType packetType, //!< Packet descriptor
+        const U8* data, //!< Packet data
+        U32 size //!< Packet size
+    );
+
     // ----------------------------------------------------------------------
     // Member variables
     // ----------------------------------------------------------------------
@@ -130,6 +170,33 @@ class Deframer :
 
     //! Memory for the polling buffer
     U8 m_pollBuffer[DeframerCfg::POLL_BUFFER_SIZE];
+
+    //! Whether to send the verbose events
+    bool m_verboseEvents;
+
+    //! Bytes dropped and not yet reported in a BytesDropped event
+    U8 m_dropped[FramingDebug::MAX_HEX_STRING_BYTES];
+
+    //! Rejected frames that may still be sent in RejectedFrameData before the next valid frame
+    U32 m_dumpsLeft;
+
+    //! Bytes of the last rejected frame sent in RejectedFrameData, not to be repeated in BytesDropped
+    U32 m_dumpedSkip;
+
+    //! Number of bytes dropped and not yet reported
+    U32 m_droppedCount;
+
+    //! Status that dropped the first byte not yet reported
+    DeframingProtocol::DeframingStatus m_droppedStatus;
+
+    // Telemetry counters
+    U32 m_bytesReceived;
+    U32 m_framesRouted;
+    U32 m_bytesDropped;
+    U32 m_checksumFailures;
+    U32 m_sizeFailures;
+    U32 m_packetsDropped;
+    U32 m_receiveErrors;
 
 };
 
